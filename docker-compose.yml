@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  # 1. Serviço da API
+  lmintegration.api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      # Conexões para a aplicação
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings:SqlDb: "Server=sqlserver;Database=LMOrdersDB;User Id=sa;Password=Your_Password_123;"
+      ConnectionStrings:MongoDb: "mongodb://mongodb:27017"
+      ConnectionStrings:RedisCache: "redis:6379"
+      RabbitMQ:HostName: "rabbitmq"
+    depends_on:
+      - sqlserver
+      - mongodb
+      - rabbitmq
+      - redis
+
+  # 2. SQL Server (Dados Principais)
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: Y
+      SA_PASSWORD: Your_Password_123
+    ports:
+      - "1433:1433"
+
+  # 3. MongoDB (Dados Detalhados/Itens)
+  mongodb:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+
+  # 4. RabbitMQ (Mensageria Assíncrona)
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"  # Porta de mensageria
+      - "15672:15672" # Porta de gestão (opcional)
+
+  # 5. Redis (Cache)
+  redis:
+    image: redis:latest
+    ports:
+      - "6379:6379"
+
+volumes:
+  mongodb_data: {}
